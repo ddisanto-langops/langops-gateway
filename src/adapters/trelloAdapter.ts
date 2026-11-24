@@ -72,6 +72,7 @@ export class TrelloAdapter {
             const actionType = webhook.action?.type ?? null
             const cardId = webhook.action?.data?.card?.id ?? null
             const cardName = webhook.action?.data?.card?.name ?? null
+            const initiator = webhook.action?.memberCreator.fullName ?? null
 
             if (!actionType || !cardId || !cardName) {
                 console.error("Ignoring malformed Trello webhook: missing action type, ID or name.")
@@ -92,7 +93,7 @@ export class TrelloAdapter {
                 
                 const response = await client.addProduct(card)
                 if (response.ok) {
-                    console.log(`Created: ${cardName}`)
+                    console.log(`${initiator} created: ${cardName}`)
                 } else {
                     await client.logInvalidRequest(response.status.toString(), webhook)
                 }
@@ -107,14 +108,14 @@ export class TrelloAdapter {
                 const response = await client.editProduct(card)
                 switch (response.status) {
                     case 200:
-                        console.log(`Edited: ${cardName}`)
+                        console.log(`${initiator} edited: ${cardName}`)
                         break
 
                     case 404: // if not found, try to create the product
                         console.log(`Card '${cardName}' not found, attempting to create...`)
                         const createResponse = await client.addProduct(card)
                         if (createResponse.ok) {
-                            console.log(`Created: ${cardName}`)
+                            console.log(`${initiator} created: ${cardName}`)
                         } else {
                             console.log(`Failed to create new card: client returned status ${createResponse.status} for card ${cardName}.`)
                             await client.logInvalidRequest(response.status.toString(), webhook)
@@ -135,13 +136,13 @@ export class TrelloAdapter {
                 const response = await client.editProduct(card)
                 switch (response.status) {
                     case 200:
-                        console.log(`Edited: ${cardName}`)
+                        console.log(`${initiator} edited: ${cardName}`)
                         break
                     
                     case 404: // try to add the product if not found
                         const editResponse = await client.addProduct(card)
                         if (editResponse.ok) {
-                            console.log(`Created: ${cardName}`)
+                            console.log(`${initiator} created: ${cardName}`)
                         } else {
                             await client.logInvalidRequest(response.status.toString(), webhook)
                         }
@@ -157,14 +158,14 @@ export class TrelloAdapter {
                 const response = await client.deleteProduct(cardId) // soft-delete in LangOps DB
                 switch (response.status) {
                     case 200:
-                        console.log(`Deleted: ${cardName}`)
+                        console.log(`${initiator} deleted: ${cardName}`)
                         break
                     
                     default:
                         await client.logInvalidRequest(response.status.toString(), webhook)
                 }
             } else {
-                console.log(`Ignored unsupported card action (${cardName}).`)
+                console.log(`Ignored unsupported card action (${initiator} triggered ${actionType} on ${cardName}).`)
             }
             
         

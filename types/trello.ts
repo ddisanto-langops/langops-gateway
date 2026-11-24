@@ -8,6 +8,9 @@ export interface TrelloWebhook {
     }
     type: string
     date: string
+    memberCreator: {
+      fullName: string
+    }
   }
 }
 

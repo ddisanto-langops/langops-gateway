@@ -1,6 +1,7 @@
 import crypto from "crypto"
 import type { TrelloWebhook, RawTrelloCard } from "../../types/trello.js"
 import { LangOpsApiClient } from "../subscribers/langopsAPI.js"
+import { URLSearchParams } from "url"
 
 export class TrelloAdapter {
 
@@ -48,29 +49,31 @@ export class TrelloAdapter {
     }
 
     public async getCard(id: string): Promise<RawTrelloCard | undefined> {
-        const response = await fetch(
-            `https://api.trello.com/1/cards/
-                ${id}
-                ?key=${this.trelloKey}
-                &token=${this.trelloToken}
-                &fields=name,dateLastActivity,due,url,dateClose,isTemplate
-                &actions=all
-                &attachments=true
-                &attachment_fields=all
-                &customFieldItems=true`, {
+        const params = new URLSearchParams({
+            key: this.trelloKey,
+            token: this.trelloToken,
+            fields: "name,dateLastActivity,due,url,dateClose,isTemplate", // explicitly specifying "isTemplate" so that this becomes a top-level field
+            actions: "all",
+            attachments: "true",
+            attachment_fields: "all",
+            customFieldItems: "true"
+        })
+
+        const response = await fetch(`https://api.trello.com/1/cards/${id}?${params.toString()}`, 
+            {
                 headers: {
                     accept: 'application/json'
                 },
                 method: 'GET'
-            } // explicitly specifying "isTemplate" so that this becomes a top-level field
+            }
         )
         if (!response.ok) {
-            console.error(`Failed to get card ${id}`)
+            console.error(`Failed to get card ${id}: status ${response.status}`)
             return
         } else {
             const card: RawTrelloCard = await response.json() as RawTrelloCard
             if (card.isTemplate === 'true') return // Don't return anything if the card is a template
-            
+
             return card
         }
     }

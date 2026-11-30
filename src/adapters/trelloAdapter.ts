@@ -49,9 +49,9 @@ export class TrelloAdapter {
 
     public async getCard(id: string): Promise<RawTrelloCard | undefined> {
         const response = await fetch(
-            `https://api.trello.com/1/cards/${id}?key=${this.trelloKey}&token=${this.trelloToken}&fields=name,dateLastActivity,due,url,dateClosed&actions=all&attachments=true&attachment_fields=all&customFieldItems=true`, {
+            `https://api.trello.com/1/cards/${id}?key=${this.trelloKey}&token=${this.trelloToken}&fields=name,dateLastActivity,due,url,dateClose,isTemplated&actions=all&attachments=true&attachment_fields=all&customFieldItems=true`, {
                 headers: {
-                    accept: 'application-json'
+                    accept: 'application/json'
                 },
                 method: 'GET'
             }

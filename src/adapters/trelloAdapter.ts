@@ -52,7 +52,7 @@ export class TrelloAdapter {
         const params = new URLSearchParams({
             key: this.trelloKey,
             token: this.trelloToken,
-            fields: "name,dateLastActivity,due,url,dateClose,isTemplate", // explicitly specifying "isTemplate" so that this becomes a top-level field
+            fields: "name,dateLastActivity,due,url,dateClosed,isTemplate", // explicitly specifying "isTemplate" so that this becomes a top-level field
             actions: "all",
             attachments: "true",
             attachment_fields: "all",
@@ -72,7 +72,7 @@ export class TrelloAdapter {
             return
         } else {
             const card: RawTrelloCard = await response.json() as RawTrelloCard
-            if (card.isTemplate === 'true') return // Don't return anything if the card is a template
+            if (card.isTemplate === true) return // Don't return anything if the card is a template
 
             return card
         }

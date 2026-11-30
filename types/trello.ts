@@ -26,7 +26,7 @@ export interface RawTrelloCard {
   due?: string | null
   dateLastActivity: string
   url: string
-  isTemplate: string
+  isTemplate: boolean
   dateClosed?: string
   actions: [
     {

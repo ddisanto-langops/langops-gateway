@@ -14,7 +14,11 @@ app.use(cors({
   origin: "localhost"
 }))
 
-app.use(express.json())
+app.use(express.json({
+  verify: (req: any, _res, buf) => {
+    req.rawBody = buf.toString('utf8')
+  }
+}))
 
 // see trelloRoutes.ts for middleware specific to Trello
 app.use(trelloRouter)

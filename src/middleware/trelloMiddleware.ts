@@ -92,16 +92,19 @@ export function verifySignature(req: Request, res: Response, next: NextFunction)
     const trelloSecret = process.env.TRELLO_SECRET ?? ""
     
     const signature = req.headers['x-trello-webhook'] as string
-    
     if (!signature) {
-        res.status(401).send('Unauthorized: missing X-Trello-Webhook header')
+        return res.status(401).send('Unauthorized: missing X-Trello-Webhook header')
     }
 
     if (!trelloSecret || !callbackUrl) {
-        res.status(500).send("Internal server error: Trello secret or callback URL not configured.")
+        return res.status(500).send("Internal server error: Trello secret or callback URL not configured.")
     }
 
-    const rawBody = req.body as TrelloWebhook    
+    const rawBody = (req as any).rawBody
+    if (!rawBody) {
+        return res.status(400).send('Bad Request: missing raw body')
+    }   
+    
     const content = rawBody + callbackUrl;
    
     const computedSignature = crypto
@@ -118,7 +121,7 @@ export function verifySignature(req: Request, res: Response, next: NextFunction)
 
     if (!isValid) {
         log(req, `\nUnauthorized signature sent from IP: ${req.ip}`)
-        res.status(403).send('Forbidden: invalid signature')
+        return res.status(403).send('Forbidden: invalid signature')
     }
     
     next()

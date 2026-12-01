@@ -16,10 +16,10 @@ trelloRouter.head("/webhooks/trello", (req, res) => {
 
 trelloRouter.post("/webhooks/trello", async (req, res) => {
    
-    const rawWebHook = req.body as TrelloWebhook
+    const webhook = req.body as TrelloWebhook
 
     try {
-        await handler.processWebhook(rawWebHook)
+        await handler.processWebhook(webhook)
         res.sendStatus(200)
 
     } catch (error) {

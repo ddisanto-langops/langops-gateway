@@ -17,7 +17,7 @@ app.use(cors({
 app.use(express.json())
 
 // see trelloRoutes.ts for middleware specific to Trello
-app.use('/webhooks/trello', trelloRouter)
+app.use(trelloRouter)
 
 const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   const message = err instanceof Error ? err.message : 'Internal server error'

@@ -1,5 +1,37 @@
 import { TrelloIPAddresses } from './types/trello.js'
 import { Request, Response, NextFunction } from 'express'
+import ipaddr from 'ipaddr.js'
+
+let cachedCidrs: [ipaddr.IPv4 | ipaddr.IPv6, number][] = []
+let lastFetchTime = 0
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000 // 6 hours
+
+async function getTrustedCidrs(): Promise<[ipaddr.IPv4 | ipaddr.IPv6, number][]> {
+    const now = Date.now()
+    if (cachedCidrs.length > 0 && now - lastFetchTime < CACHE_TTL_MS) {
+        return cachedCidrs
+    }
+
+    const response = await fetch('https://ip-ranges.atlassian.com/')
+    const data = (await response.json()) as TrelloIPAddresses
+
+    const parsedCidrs: [ipaddr.IPv4 | ipaddr.IPv6, number][] = []
+
+    for (const item of data.items) {
+        // Check for both "trello" product AND "egress" direction
+        if (item.product.includes('trello') && item.direction.includes('egress')) {
+            try {
+                parsedCidrs.push(ipaddr.parseCIDR(item.cidr))
+            } catch (err) {
+                console.error(`Failed to parse CIDR ${item.cidr}:`, err)
+            }
+        }
+    }
+
+    cachedCidrs = parsedCidrs
+    lastFetchTime = now
+    return cachedCidrs
+}
 
 function getTimeStamp() {
     const dateFormat = new Intl.DateTimeFormat("sv-SE", {
@@ -21,36 +53,33 @@ function log(req: Request, customMessage: string) {
 }
 
 export async function checkIpAddress(req: Request, res: Response, next: NextFunction) {
-        /**
-         * Trello publishes IP addresses to trust on its website.
-         * Any IP that has 'trello' listed in the 'products' field can be trusted.
-         * 
-        */
-        const trelloIps = await fetch('https://ip-ranges.atlassian.com/')
-        const trelloIpsJson = await trelloIps.json() as TrelloIPAddresses
-        const getTrustedIps = (trelloIpsJson: TrelloIPAddresses) => {
-            const ips = []
-            for (const item of trelloIpsJson.items) {
-                if (item.product.includes("trello")) {
-                    ips.push(item.network)
-                }
-            }
-            return ips            
-        }
-        const trustedIps = getTrustedIps(trelloIpsJson)
-        const reqIp = req.ip?.replace(/^::ffff:/, '')
-        
-        if (!reqIp) {
-            log(req, "Could not get IP, responding with 401.")
-            return res.status(401).send('Unauthorized')
-        }
+    const rawIp = req.ip
 
-        if (!trustedIps.includes(reqIp)) {
+    if (!rawIp || !ipaddr.isValid(rawIp)) {
+        log(req, "Could not get valid IP, responding with 401.")
+        return res.status(401).send('Unauthorized')
+    }
+
+    // ipaddr.process() automatically converts IPv4-mapped IPv6 addresses (like ::ffff:104.192.142.245) into clean IPv4 objects
+    const parsedReqIp = ipaddr.process(rawIp)
+
+    try {
+        const trustedCidrs = await getTrustedCidrs()
+
+        // Match the incoming IP against each CIDR block (ensuring IPv4 matches IPv4, IPv6 matches IPv6)
+        const isTrusted = trustedCidrs.some(([rangeIp, prefixLength]) => {
+            return parsedReqIp.kind() === rangeIp.kind() && parsedReqIp.match([rangeIp, prefixLength])
+        })
+
+        if (!isTrusted) {
             log(req, "IP is not trusted, responding with 403. See Trello source IPs for more info.")
             return res.status(403).send('Forbidden')
         }
 
         log(req, "Trusted IP from Trello")
-
         next()
+    } catch (error) {
+        console.error("Error verifying Trello IP:", error)
+        return res.status(500).send('Internal Server Error')
     }
+}

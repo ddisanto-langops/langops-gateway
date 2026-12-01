@@ -6,6 +6,8 @@ import cors from 'cors'
 const app = express()
 const PORT = Number(process.env.PORT) || 3200
 
+app.set('trust proxy', 1)
+
 app.use(helmet())
 
 app.use(cors({

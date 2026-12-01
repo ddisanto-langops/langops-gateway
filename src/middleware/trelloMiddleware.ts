@@ -1,6 +1,7 @@
-import { TrelloIPAddresses } from './types/trello.js'
+import { TrelloIPAddresses, TrelloWebhook } from '../../types/trello.js'
 import { Request, Response, NextFunction } from 'express'
 import ipaddr from 'ipaddr.js'
+import crypto from "crypto"
 
 let cachedCidrs: [ipaddr.IPv4 | ipaddr.IPv6, number][] = []
 let lastFetchTime = 0
@@ -77,9 +78,49 @@ export async function checkIpAddress(req: Request, res: Response, next: NextFunc
         }
 
         log(req, "Trusted IP from Trello")
+        
         next()
+
     } catch (error) {
         console.error("Error verifying Trello IP:", error)
         return res.status(500).send('Internal Server Error')
     }
+}
+
+export function verifySignature(req: Request, res: Response, next: NextFunction) {
+    const callbackUrl = process.env.TRELLO_CALLBACK_URL ?? ""
+    const trelloSecret = process.env.TRELLO_SECRET ?? ""
+    
+    const signature = req.headers['x-trello-webhook'] as string
+    
+    if (!signature) {
+        res.status(401).send('Unauthorized: missing X-Trello-Webhook header')
+    }
+
+    if (!trelloSecret || !callbackUrl) {
+        res.status(500).send("Internal server error: Trello secret or callback URL not configured.")
+    }
+
+    const rawBody = req.body as TrelloWebhook    
+    const content = rawBody + callbackUrl;
+   
+    const computedSignature = crypto
+    .createHmac('sha1', trelloSecret)
+    .update(content)
+    .digest('base64')
+
+    const sigBuf = Buffer.from(signature);
+    const computedBuf = Buffer.from(computedSignature);
+
+    if (sigBuf.length !== computedBuf.length) return false;
+
+    const isValid = crypto.timingSafeEqual(sigBuf, computedBuf);
+
+    if (!isValid) {
+        log(req, `\nUnauthorized signature sent from IP: ${req.ip}`)
+        res.status(403).send('Forbidden: invalid signature')
+    }
+    
+    next()
+
 }

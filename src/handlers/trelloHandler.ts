@@ -1,9 +1,9 @@
 import crypto from "crypto"
 import type { TrelloWebhook, RawTrelloCard, TrelloIPAddresses } from "../../types/trello.js"
-import { LangOpsApiClient } from "../subscribers/langopsAPI.js"
+import { LangOpsApiClient } from "../clients/langopsAPI.js"
 import { URLSearchParams } from "url"
 
-export class TrelloAdapter {
+export class TrelloHandler {
 
     private readonly callbackUrl: string
     private readonly trelloBoardId: string
@@ -26,25 +26,6 @@ export class TrelloAdapter {
             !this.trelloToken
         ) {
             throw new Error("Cannot init Trello Adapter: missing one or more environment variables.")
-        }
-    }
-
-    public verifySignature(rawBody: string, signature: string): boolean {
-        const content = rawBody + this.callbackUrl;
-        if (this.trelloSecret) {
-            const computedSignature = crypto
-            .createHmac('sha1', this.trelloSecret)
-            .update(content)
-            .digest('base64')
-        
-            const sigBuf = Buffer.from(signature);
-            const computedBuf = Buffer.from(computedSignature);
-
-            if (sigBuf.length !== computedBuf.length) return false;
-
-            return crypto.timingSafeEqual(sigBuf, computedBuf);
-        } else {
-            return false
         }
     }
 

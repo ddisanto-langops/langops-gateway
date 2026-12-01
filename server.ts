@@ -1,5 +1,5 @@
 import express, { type ErrorRequestHandler } from 'express';
-import trelloRouter from './src/trelloRoutes.js'
+import trelloRouter from './src/routes/trelloRoutes.js'
 import helmet from 'helmet'
 import cors from 'cors'
 

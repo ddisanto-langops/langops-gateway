@@ -1,5 +1,5 @@
 import crypto from "crypto"
-import type { TrelloWebhook, RawTrelloCard } from "../../types/trello.js"
+import type { TrelloWebhook, RawTrelloCard, TrelloIPAddresses } from "../../types/trello.js"
 import { LangOpsApiClient } from "../subscribers/langopsAPI.js"
 import { URLSearchParams } from "url"
 

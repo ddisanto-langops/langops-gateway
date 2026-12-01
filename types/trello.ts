@@ -58,3 +58,26 @@ export interface RawTrelloCard {
   ]
   idLabels: string[]
 }
+
+export interface TrelloIPAddresses {
+  creationDate: string
+  syncToken: number
+  items: [
+    {
+      network: string
+      mask_len: number
+      cidr: string
+      mask: string
+      "region": [
+        string
+      ],
+      "product": [
+        string
+      ],
+      "direction": [
+        string
+      ],
+      "perimeter": string
+    }
+  ]
+}

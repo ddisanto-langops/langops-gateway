@@ -6,7 +6,7 @@ import { checkIpAddress } from '../middleware.js'
 
 
 const trelloRouter = Router()
-trelloRouter.use(checkIpAddress)
+//trelloRouter.use(checkIpAddress)
 
 const adapter = new TrelloAdapter()
 
